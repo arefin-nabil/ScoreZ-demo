@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Scorecard - ScoreZ</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/components.css">
+    <script src="js/store.js"></script>
+    <style>
+        .tabs {
+            display: flex;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 0.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: var(--accent-primary);
+            color: #000;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Tables */
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        .stats-table th, .stats-table td {
+            text-align: left;
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stats-table th {
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        .stats-table td.num {
+            text-align: right;
+            font-family: var(--font-score);
+        }
+
+        .stats-table th.num {
+            text-align: right;
+        }
+
+        .stats-table tbody tr:hover {
+            background: rgba(255,255,255,0.02);
+        }
+
+        .player-status {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: block;
+        }
+
+        .result-banner {
+            background: linear-gradient(90deg, rgba(0,230,118,0.1) 0%, rgba(0,0,0,0) 100%);
+            border-left: 4px solid var(--accent-primary);
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0 8px 8px 0;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <a href="index.html" class="brand">Score<span class="brand-span">Z</span></a>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="teams.html">Teams</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div id="loading" class="text-center py-4">Loading Scorecard...</div>
+        
+        <div id="scorecard-container" style="display: none;">
+            <div class="card p-4">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 id="match-teams" style="margin-bottom: 0;">Team 1 vs Team 2</h2>
+                    <span class="badge" id="match-date">Date</span>
+                </div>
+                
+                <div id="match-result" class="result-banner">Match Result Here</div>
+
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('innings1')" id="tab-1">1st Innings</div>
+                    <div class="tab" onclick="switchTab('innings2')" id="tab-2">2nd Innings</div>
+                </div>
+
+                <div id="innings1" class="tab-content active">
+                    <!-- Batting -->
+                    <h3 class="mb-2 text-accent">Batting</h3>
+                    <div style="overflow-x: auto;">
+                        <table class="stats-table">
+                            <thead>
+                                <tr>
+                                    <th>Batter</th>
+                                    <th class="num">R</th>
+                                    <th class="num">B</th>
+                                    <th class="num">SR</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inn1-batting"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex justify-between items-center bg-surface p-3 rounded mb-4" style="background: rgba(255,255,255,0.05); border-radius: 8px; font-weight: bold;">
+                        <span>Total</span>
+                        <span class="score-font text-accent" style="font-size: 1.25rem;"><span id="inn1-total">0/0</span> <span class="text-muted" style="font-size: 0.9rem; font-weight: normal;">(<span id="inn1-overs">0.0</span>)</span></span>
+                    </div>
+
+                    <!-- Bowling -->
+                    <h3 class="mb-2 text-accent">Bowling</h3>
+                    <div style="overflow-x: auto;">
+                        <table class="stats-table">
+                            <thead>
+                                <tr>
+                                    <th>Bowler</th>
+                                    <th class="num">O</th>
+                                    <th class="num">R</th>
+                                    <th class="num">W</th>
+                                    <th class="num">Econ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inn1-bowling"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="innings2" class="tab-content">
+                    <div id="inn2-content">
+                        <!-- Same structure dynamically injected -->
+                    </div>
+                    <div id="inn2-empty" class="text-center text-muted py-4" style="display:none;">
+                        2nd Innings did not happen or is not recorded.
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        function formatOvers(balls) {
+            return `${Math.floor(balls / 6)}.${balls % 6}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const matchId = params.get('id');
+            
+            if (!matchId) {
+                document.getElementById('loading').textContent = 'Match ID not provided.';
+                return;
+            }
+
+            const match = Store.getMatch(matchId);
+            if (!match) {
+                document.getElementById('loading').textContent = 'Match not found.';
+                return;
+            }
+
+            const team1 = Store.getTeam(match.team1Id).name;
+            const team2 = Store.getTeam(match.team2Id).name;
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('scorecard-container').style.display = 'block';
+
+            document.getElementById('match-teams').textContent = `${team1} vs ${team2}`;
+            document.getElementById('match-date').textContent = new Date(match.createdAt).toLocaleDateString();
+
+            // Set result
+            if (match.status === 'completed') {
+                if (match.innings2Data && match.innings1Data) {
+                    const t1Score = match.innings1Data.totalRuns;
+                    const t2Score = match.innings2Data.totalRuns;
+                    
+                    if (t1Score > t2Score) {
+                        document.getElementById('match-result').textContent = `${team1} won by ${t1Score - t2Score} runs`;
+                    } else if (t2Score > t1Score) {
+                        const wicketsLeft = 10 - match.innings2Data.totalWickets;
+                        document.getElementById('match-result').textContent = `${team2} won by ${wicketsLeft} wickets`;
+                    } else {
+                        document.getElementById('match-result').textContent = "Match Tied";
+                    }
+                } else {
+                    document.getElementById('match-result').textContent = "Match was abandoned or data is incomplete.";
+                }
+            } else {
+                document.getElementById('match-result').textContent = "Match is still " + match.status;
+            }
+
+            document.getElementById('tab-1').textContent = `${team1} Innings`;
+            document.getElementById('tab-2').textContent = `${team2} Innings`;
+
+            // Render Innings 1
+            if (match.innings1Data) {
+                renderInningsData(match.innings1Data, 'inn1');
+            }
+
+            // Render Innings 2
+            if (match.innings2Data) {
+                const inn2Html = buildInningsHtml(match.innings2Data);
+                document.getElementById('inn2-content').innerHTML = inn2Html;
+            } else {
+                document.getElementById('inn2-empty').style.display = 'block';
+            }
+        });
+
+        function renderInningsData(data, prefix) {
+            document.getElementById(`${prefix}-total`).textContent = `${data.totalRuns}/${data.totalWickets}`;
+            document.getElementById(`${prefix}-overs`).textContent = formatOvers(data.totalBalls);
+
+            // Batting
+            const batBody = document.getElementById(`${prefix}-batting`);
+            batBody.innerHTML = '';
+            for (const [id, stats] of Object.entries(data.batterStats)) {
+                if (stats.balls > 0 || stats.status !== 'yet-to-bat') {
+                    const sr = stats.balls > 0 ? ((stats.runs / stats.balls) * 100).toFixed(2) : '0.00';
+                    batBody.innerHTML += `
+                        <tr>
+                            <td>
+                                <strong>${stats.name}</strong>
+                                <span class="player-status">${stats.status.toUpperCase()}</span>
+                            </td>
+                            <td class="num">${stats.runs}</td>
+                            <td class="num">${stats.balls}</td>
+                            <td class="num text-muted" style="font-size: 0.8rem">${sr}</td>
+                        </tr>
+                    `;
+                }
+            }
+
+            // Bowling
+            const bowlBody = document.getElementById(`${prefix}-bowling`);
+            bowlBody.innerHTML = '';
+            for (const [id, stats] of Object.entries(data.bowlerStats)) {
+                if (stats.balls > 0) {
+                    const oversHtml = formatOvers(stats.balls);
+                    const oversFloat = stats.balls / 6;
+                    const econ = ((stats.runs / oversFloat) || 0).toFixed(2);
+                    
+                    bowlBody.innerHTML += `
+                        <tr>
+                            <td><strong>${stats.name}</strong></td>
+                            <td class="num">${oversHtml}</td>
+                            <td class="num">${stats.runs}</td>
+                            <td class="num font-bold text-accent">${stats.wickets}</td>
+                            <td class="num text-muted" style="font-size: 0.8rem">${econ}</td>
+                        </tr>
+                    `;
+                }
+            }
+        }
+
+        // Reusable builder for Innings 2
+        function buildInningsHtml(data) {
+            let batHtml = '';
+            for (const [id, stats] of Object.entries(data.batterStats)) {
+                if (stats.balls > 0 || stats.status !== 'yet-to-bat') {
+                    const sr = stats.balls > 0 ? ((stats.runs / stats.balls) * 100).toFixed(2) : '0.00';
+                    batHtml += `
+                        <tr>
+                            <td>
+                                <strong>${stats.name}</strong>
+                                <span class="player-status">${stats.status.toUpperCase()}</span>
+                            </td>
+                            <td class="num">${stats.runs}</td>
+                            <td class="num">${stats.balls}</td>
+                            <td class="num text-muted" style="font-size: 0.8rem">${sr}</td>
+                        </tr>
+                    `;
+                }
+            }
+
+            let bowlHtml = '';
+            for (const [id, stats] of Object.entries(data.bowlerStats)) {
+                if (stats.balls > 0) {
+                    const oversHtml = formatOvers(stats.balls);
+                    const oversFloat = stats.balls / 6;
+                    const econ = ((stats.runs / oversFloat) || 0).toFixed(2);
+                    
+                    bowlHtml += `
+                        <tr>
+                            <td><strong>${stats.name}</strong></td>
+                            <td class="num">${oversHtml}</td>
+                            <td class="num">${stats.runs}</td>
+                            <td class="num font-bold text-accent">${stats.wickets}</td>
+                            <td class="num text-muted" style="font-size: 0.8rem">${econ}</td>
+                        </tr>
+                    `;
+                }
+            }
+
+            return `
+                <h3 class="mb-2 text-accent">Batting</h3>
+                <div style="overflow-x: auto;">
+                    <table class="stats-table">
+                        <thead><tr><th>Batter</th><th class="num">R</th><th class="num">B</th><th class="num">SR</th></tr></thead>
+                        <tbody>${batHtml}</tbody>
+                    </table>
+                </div>
+                <div class="flex justify-between items-center bg-surface p-3 rounded mb-4" style="background: rgba(255,255,255,0.05); border-radius: 8px; font-weight: bold;">
+                    <span>Total</span>
+                    <span class="score-font text-accent" style="font-size: 1.25rem;"><span>${data.totalRuns}/${data.totalWickets}</span> <span class="text-muted" style="font-size: 0.9rem; font-weight: normal;">(${formatOvers(data.totalBalls)})</span></span>
+                </div>
+
+                <h3 class="mb-2 text-accent">Bowling</h3>
+                <div style="overflow-x: auto;">
+                    <table class="stats-table">
+                        <thead><tr><th>Bowler</th><th class="num">O</th><th class="num">R</th><th class="num">W</th><th class="num">Econ</th></tr></thead>
+                        <tbody>${bowlHtml}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Match Setup - ScoreZ</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/components.css">
+    <script src="js/store.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <a href="index.html" class="brand">Score<span class="brand-span">Z</span></a>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="teams.html">Teams</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="card animate-fade-in" style="max-width: 600px; margin: 0 auto;">
+            <div class="card-header">
+                <h2>Match Setup</h2>
+            </div>
+            
+            <form id="matchSetupForm" onsubmit="handleMatchStart(event)">
+                
+                <div class="form-group">
+                    <label class="form-label">Team 1 (Batting First)</label>
+                    <select id="team1" class="form-control" required onchange="updateTeamSelections()">
+                        <option value="">Select Team</option>
+                    </select>
+                </div>
+                
+                <div class="text-center score-font text-accent mb-3" style="font-size: 1.5rem">VS</div>
+
+                <div class="form-group">
+                    <label class="form-label">Team 2 (Bowling First)</label>
+                    <select id="team2" class="form-control" required onchange="updateTeamSelections()">
+                        <option value="">Select Team</option>
+                    </select>
+                </div>
+                
+                <hr style="border:0; border-top:1px solid var(--border-color); margin: 1.5rem 0;">
+
+                <div class="form-group">
+                    <label class="form-label">Match Format (Overs)</label>
+                    <select id="overs" class="form-control" required>
+                        <option value="5">5 Overs</option>
+                        <option value="10">10 Overs</option>
+                        <option value="20" selected>20 Overs (T20)</option>
+                        <option value="50">50 Overs (ODI)</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="customOversGroup" style="display: none;">
+                    <label class="form-label">Custom Overs</label>
+                    <input type="number" id="customOvers" class="form-control" min="1" max="100" placeholder="Enter overs count">
+                </div>
+
+                <div class="form-group mt-4">
+                    <button type="submit" class="btn btn-primary btn-block" style="font-size: 1.2rem; padding: 1rem;">Let's Play</button>
+                </div>
+            </form>
+            <div id="noTeamsWarning" style="display: none; text-align: center;">
+                <p class="text-danger mb-3">You need at least 2 teams created to start a match.</p>
+                <a href="teams.html" class="btn btn-outline">Go to Teams</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const team1Select = document.getElementById('team1');
+        const team2Select = document.getElementById('team2');
+        const oversSelect = document.getElementById('overs');
+        const customOversGroup = document.getElementById('customOversGroup');
+        const customOversInput = document.getElementById('customOvers');
+
+        oversSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'custom') {
+                customOversGroup.style.display = 'block';
+                customOversInput.required = true;
+            } else {
+                customOversGroup.style.display = 'none';
+                customOversInput.required = false;
+            }
+        });
+
+        function populateTeams() {
+            const teams = Store.getTeams();
+            
+            if (teams.length < 2) {
+                document.getElementById('matchSetupForm').style.display = 'none';
+                document.getElementById('noTeamsWarning').style.display = 'block';
+                return;
+            }
+
+            teams.forEach(team => {
+                const option1 = document.createElement('option');
+                option1.value = team.id;
+                option1.textContent = team.name;
+                team1Select.appendChild(option1);
+
+                const option2 = document.createElement('option');
+                option2.value = team.id;
+                option2.textContent = team.name;
+                team2Select.appendChild(option2);
+            });
+        }
+
+        function updateTeamSelections() {
+            // Prevent selecting the same team
+            const t1 = team1Select.value;
+            const t2 = team2Select.value;
+
+            // Reset disables
+            Array.from(team1Select.options).forEach(opt => opt.disabled = false);
+            Array.from(team2Select.options).forEach(opt => opt.disabled = false);
+
+            if (t1) {
+                const optToDisable = Array.from(team2Select.options).find(opt => opt.value === t1);
+                if(optToDisable) optToDisable.disabled = true;
+            }
+            if (t2) {
+                const optToDisable = Array.from(team1Select.options).find(opt => opt.value === t2);
+                if(optToDisable) optToDisable.disabled = true;
+            }
+        }
+
+        function handleMatchStart(e) {
+            e.preventDefault();
+            
+            const t1Id = team1Select.value;
+            const t2Id = team2Select.value;
+            let overs = parseInt(oversSelect.value);
+            
+            if (oversSelect.value === 'custom') {
+                overs = parseInt(customOversInput.value);
+            }
+
+            const match = Store.saveMatch({
+                team1Id: t1Id,
+                team2Id: t2Id,
+                overs: overs,
+                status: 'scheduled', // 'scheduled', 'inprogress', 'completed'
+                firstInningsId: null,
+                secondInningsId: null,
+                currentInnings: 1, // 1 or 2
+                tossWinnerId: t1Id, // Hardcoded for simplicity now, could add toss UI
+                optedTo: 'bat' // Hardcoded
+            });
+
+            Store.setActiveMatchId(match.id);
+            window.location.href = 'live-score.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', populateTeams);
+    </script>
+</body>
+</html>

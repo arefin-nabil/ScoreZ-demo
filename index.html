@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ScoreZ - Local Cricket Scoring</title>
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/components.css">
+    <!-- Scripts -->
+    <script src="js/store.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <a href="index.html" class="brand">Score<span class="brand-span">Z</span></a>
+        <nav class="nav-links">
+            <a href="index.html" class="active">Home</a>
+            <a href="teams.html">Teams</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        
+        <div class="card text-center animate-fade-in mb-4" style="padding: 3rem 1.5rem; background: linear-gradient(135deg, rgba(0,230,118,0.1) 0%, rgba(0,0,0,0) 100%);">
+            <h1 class="mb-2">Your Local Cricket Arena</h1>
+            <p class="text-muted mb-4">Create teams, host matches, and keep live ball-by-ball scoreboards with ease.</p>
+            
+            <div class="flex justify-center gap-4">
+                <a href="match-setup.html" class="btn btn-primary">Start New Match</a>
+                <a href="teams.html" class="btn btn-secondary">Manage Teams</a>
+            </div>
+        </div>
+
+        <h2 class="mb-3">Recent Matches</h2>
+        <div id="recent-matches-container" class="flex flex-col gap-3">
+            <!-- Matches will be populated here via JS -->
+            <p class="text-muted text-center py-4" id="no-matches-msg">No recent matches found.</p>
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const matchesContainer = document.getElementById('recent-matches-container');
+            const noMatchesMsg = document.getElementById('no-matches-msg');
+            const matches = Store.getMatches();
+
+            // Check if there is an active match
+            const activeMatchId = Store.getActiveMatchId();
+
+            if (matches.length > 0) {
+                noMatchesMsg.style.display = 'none';
+
+                // Sort by date descending
+                matches.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                
+                // Show only last 5
+                const recentMatches = matches.slice(0, 5);
+
+                recentMatches.forEach(match => {
+                    const team1 = Store.getTeam(match.team1Id);
+                    const team2 = Store.getTeam(match.team2Id);
+                    
+                    const t1Name = team1 ? team1.name : 'Unknown Team';
+                    const t2Name = team2 ? team2.name : 'Unknown Team';
+                    
+                    const dateStr = new Date(match.createdAt).toLocaleDateString();
+                    
+                    const isActive = match.id === activeMatchId && match.status !== 'completed';
+
+                    const card = document.createElement('div');
+                    card.className = 'card animate-fade-in';
+                    card.style.animationDelay = '0.1s';
+                    
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="badge ${isActive ? 'badge-primary' : ''}">
+                                ${isActive ? '● LIVE' : match.status === 'completed' ? 'Completed' : 'Scheduled'}
+                            </span>
+                            <span class="text-muted" style="font-size: 0.8rem">${dateStr}</span>
+                        </div>
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 style="flex: 1; text-align: right">${t1Name}</h3>
+                            <div class="score-font text-accent" style="padding: 0 1rem; font-size: 1.2rem">VS</div>
+                            <h3 style="flex: 1">${t2Name}</h3>
+                        </div>
+                        <div class="flex justify-center flex-col items-center">
+                            <p class="text-muted mb-3" style="font-size: 0.9rem">${match.overs} Overs Match</p>
+                            ${isActive 
+                                ? `<a href="live-score.html" class="btn btn-primary btn-block">Resume Scoring</a>` 
+                                : match.status === 'completed'
+                                    ? `<a href="scorecard.html?id=${match.id}" class="btn btn-outline btn-block">View Scorecard</a>`
+                                    : `<a href="live-score.html" onclick="Store.setActiveMatchId('${match.id}')" class="btn btn-primary btn-block">Start Match</a>`
+                            }
+                        </div>
+                    `;
+                    matchesContainer.appendChild(card);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

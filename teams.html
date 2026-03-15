@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Teams - ScoreZ</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/components.css">
+    <script src="js/store.js"></script>
+    <style>
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--bg-color-light);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .player-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <a href="index.html" class="brand">Score<span class="brand-span">Z</span></a>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="teams.html" class="active">Teams</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="flex justify-between items-center mb-4">
+            <h2>Teams Directory</h2>
+            <button class="btn btn-primary" onclick="openModal()">+ New Team</button>
+        </div>
+
+        <div id="teams-container" class="team-grid">
+            <!-- Teams will be populated here -->
+        </div>
+        
+        <p class="text-muted text-center py-4" id="no-teams-msg">No teams found. Create one to get started!</p>
+    </main>
+
+    <!-- Create Team Modal -->
+    <div id="teamModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3>Create New Team</h3>
+                <button class="btn btn-secondary" style="padding: 0.25rem 0.75rem" onclick="closeModal()">×</button>
+            </div>
+            
+            <form id="teamForm" onsubmit="handleTeamSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label" for="teamName">Team Name <span class="text-danger">*</span></label>
+                    <input type="text" id="teamName" class="form-control" required placeholder="e.g. Royal Challengers">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="teamLogo">Logo URL (Optional)</label>
+                    <input type="url" id="teamLogo" class="form-control" placeholder="https://example.com/logo.png">
+                </div>
+
+                <hr style="border:0; border-top:1px solid var(--border-color); margin: 1.5rem 0;">
+
+                <div class="flex justify-between items-center mb-2">
+                    <label class="form-label mb-0">Player Roster (Min 11)</label>
+                    <button type="button" class="btn btn-outline" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="addPlayerField()">+ Add Row</button>
+                </div>
+                
+                <div id="playersList" style="margin-bottom: 1.5rem; max-height: 250px; overflow-y: auto; padding-right: 0.5rem;">
+                    <!-- Player inputs will go here -->
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">Save Team</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('teamModal');
+        const playersList = document.getElementById('playersList');
+        const teamsContainer = document.getElementById('teams-container');
+        const noTeamsMsg = document.getElementById('no-teams-msg');
+
+        function openModal() {
+            document.getElementById('teamForm').reset();
+            playersList.innerHTML = '';
+            // Add 11 default inputs
+            for(let i=1; i<=11; i++) {
+                addPlayerField(`Player ${i}`);
+            }
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        function addPlayerField(placeholder = 'Player Name') {
+            const row = document.createElement('div');
+            row.className = 'player-row';
+            row.innerHTML = `
+                <input type="text" class="form-control player-input" placeholder="${placeholder}" required>
+                <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()" style="padding: 0.5rem 1rem;">×</button>
+            `;
+            playersList.appendChild(row);
+        }
+
+        function handleTeamSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('teamName').value;
+            const logo = document.getElementById('teamLogo').value;
+            
+            const playerInputs = document.querySelectorAll('.player-input');
+            const players = [];
+            playerInputs.forEach(input => {
+                if (input.value.trim() !== '') {
+                    players.push({
+                        id: 'player_' + Date.now().toString(36) + Math.random().toString(36).substr(2),
+                        name: input.value.trim()
+                    });
+                }
+            });
+
+            if (players.length < 11) {
+                alert('Please enter at least 11 players.');
+                return;
+            }
+
+            Store.saveTeam({ name, logoUrl: logo, players });
+            closeModal();
+            renderTeams();
+        }
+
+        function deleteTeam(id) {
+            if(confirm('Are you sure you want to delete this team?')) {
+                Store.deleteTeam(id);
+                renderTeams();
+            }
+        }
+
+        function renderTeams() {
+            const teams = Store.getTeams();
+            teamsContainer.innerHTML = '';
+            
+            if (teams.length > 0) {
+                noTeamsMsg.style.display = 'none';
+                
+                teams.forEach((team) => {
+                    const card = document.createElement('div');
+                    card.className = 'card animate-fade-in';
+                    
+                    const initials = team.name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+                    
+                    const logoHtml = team.logoUrl 
+                        ? `<img src="${team.logoUrl}" alt="${team.name}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover;">`
+                        : `<div style="width: 50px; height: 50px; border-radius: 50%; background: var(--surface-color); display: flex; align-items: center; justify-content: center; font-weight: bold; font-family: var(--font-score); color: var(--accent-primary); border: 2px solid var(--accent-primary);">${initials}</div>`;
+                        
+                    card.innerHTML = `
+                        <div class="flex items-center gap-3 mb-3">
+                            ${logoHtml}
+                            <div>
+                                <h3 style="margin-bottom: 0.25rem">${team.name}</h3>
+                                <span class="badge" style="background: rgba(255,255,255,0.1)">${team.players ? team.players.length : 0} Players</span>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="btn btn-outline" style="flex: 1; padding: 0.5rem;" onclick="viewTeam('${team.id}')">View Squad</button>
+                            <button class="btn btn-danger" style="padding: 0.5rem;" onclick="deleteTeam('${team.id}')">Delete</button>
+                        </div>
+                    `;
+                    teamsContainer.appendChild(card);
+                });
+            } else {
+                noTeamsMsg.style.display = 'block';
+            }
+        }
+
+        function viewTeam(id) {
+            const team = Store.getTeam(id);
+            if (!team) return;
+            let playerList = team.players.map((p, i) => `${i+1}. ${p.name}`).join('\\n');
+            alert(`Squad: ${team.name}\\n\\n${playerList}`);
+        }
+
+        document.addEventListener('DOMContentLoaded', renderTeams);
+    </script>
+</body>
+</html>
